@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<!--
+Gerador de Etiquetas de Caixaria — v5
+© 2025 Urich. Todos os direitos reservados.
+Criado por Urich ( LÉO TI ) 
+Contato: (21) 97235-8657 >> corporativo.
+
+Licença: MIT (permissiva). Texto completo abaixo neste arquivo.
+Avisos:
+- As marcas e logotipos (ex.: ASSAÍ) pertencem aos respectivos titulares e são usados
+  apenas para identificação. Este projeto não tem afiliação oficial com essas marcas.
+- Software fornecido "no estado em que se encontra", sem garantias.
+
+Data do build: 01/09/2025
+-->
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Leonardo">
+<meta name="copyright" content="© 2025 Urich">
+<meta name="description" content="Gerador de Etiquetas de Caixaria — v1">
+<title>Gerador de Etiquetas de Caixaria — V1</title>
+
+<!-- Libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root { --bg:#0e0f13; --panel:#171923; --stroke:#2a2e3f; }
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#eaeaea;margin:0;padding:24px}
+  h1{margin:0 0 8px;font-size:22px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:16px;margin-bottom:16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  label{font-size:13px;opacity:.9}
+  input[type="number"],input[type="text"],select{background:#0f1118;border:1px solid var(--stroke);color:#fff;border-radius:8px;padding:8px 10px;outline:none}
+  input[type="file"]{border:1px dashed var(--stroke);border-radius:8px;padding:10px;background:#0f1118;color:#ccc}
+  button{background:#16a34a;border:none;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+  button.sec{background:#374151}
+  .pill{padding:6px 10px;border-radius:999px;background:#1f2937;color:#cbd5e1;font-size:12px;border:1px solid var(--stroke)}
+  .thumbs{display:flex;flex-wrap:wrap;gap:10px}
+  .thumb{background:#0f1118;border:1px solid var(--stroke);border-radius:12px;padding:8px}
+  .thumb img{display:block;max-width:300px;height:auto}
+
+  /* POSTER A4 */
+  .poster{
+    position:relative;
+    width:794px;           /* A4 ~ 96dpi */
+    height:1123px;
+    background:#ffffff;
+    color:#000000;
+    border:6px solid #000000;   /* NÃO MEXAM EM NADA ! */
+    border-radius:26px;
+    overflow:hidden;            /* <-- garante recorte dos cantos arredondados */
+    padding:22px 26px 110px 26px;
+    font-family:Arial, Helvetica, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .title{font-size:56px;font-weight:900;text-align:center;margin:14px 0 12px; letter-spacing:1px}
+  .table{
+    margin:6px auto 0;border:2px solid #000;width:100%;
+    border-collapse:collapse;font-size:18px;
+    background:#ffffff; color:#000;
+  }
+  .table th{background:#ffffff;color:#000;font-weight:800}
+  .table th,.table td{border:1px solid #000;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#000;}
+  .table .code{width:140px}
+  .footer{
+    position:absolute;left:26px;right:26px;bottom:22px;display:flex;justify-content:space-between;align-items:center
+  }
+  .assai{width:160px;height:78px;background:transparent;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .assai img{max-width:100%;max-height:100%;object-fit:contain}
+  .locLabel{font-size:44px;font-weight:900;letter-spacing:1px}
+  .corrValue{font-size:44px;font-weight:900;letter-spacing:1px}
+  .muted{font-size:12px;opacity:.8}
+  .credit{font-size:12px;opacity:.6;margin-top:8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gerador de Etiquetas de Caixaria — V1 <span class="muted">. 0 . 0</span></h1>
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Planilha (.xlsx) — colunas: Local, Código, Nome</label><br>
+        <input id="xlsx" type="file" accept=".xlsx,.xls">
+      </div>
+      <div>
+        <label>Qtde de linhas por etiqueta</label><br>
+        <input id="qtd" type="number" value="20" min="1" max="20">
+      </div>
+      <div>
+        <label>Ordenar por</label><br>
+        <select id="ordem">
+          <option value="arquivo">Como no arquivo</option>
+          <option value="Codigo">Código (asc)</option>
+          <option value="Nome">Nome (A→Z)</option>
+        </select>
+      </div>
+      <div>
+        <label>Gerar para</label><br>
+        <select id="modo">
+          <option value="um">Apenas um Local</option>
+          <option value="todos">Todos Locais (1 etiqueta por Local)</option>
+        </select>
+      </div>
+      <div id="localBox">
+        <label>Local (ex.: G01A)</label><br>
+        <input id="local" type="text" value="G01A" placeholder="G01A">
+      </div>
+      <div>
+        <label>Corredor (rodapé direita)</label><br>
+        <input id="corredor" type="text" value="G01A" placeholder="G01A">
+      </div>
+      <div>
+        <label class="muted">Auto-simplificar corredor</label><br>
+        <input id="autoCorr" type="checkbox"> <span class="muted">Se marcar, G01A → G1 ( não marquem se for fora do padrão ) </span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>Logo ASSAÍ (rodapé centro)</label><br>
+        <input id="assai" type="file" accept="image/*">
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnGerar">Gerar</button>
+      <button id="btnZip" class="sec" disabled>Baixar ZIP (PNG)</button>
+      <button id="btnPDF" class="sec" disabled>Baixar PDF</button>
+      <span class="pill" id="status">Pronto.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Prévia / Imagens geradas</strong>
+    <div id="out" class="thumbs" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="credit">© 2025 Urich · Gerador de Etiquetas de Caixaria — v1</div>
+
+<!-- Template invisível -->
+<div id="tpl" style="position:absolute;left:-99999px;top:-99999px">
+  <div class="poster" id="poster">
+    <div class="title">ITENS DE CAIXARIA</div>
+    <table class="table" id="table">
+      <thead>
+        <tr><th class="code">CÓDIGO</th><th>PRODUTO</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="footer">
+      <div class="locLabel">LOCAL</div>
+      <div class="assai"><img id="assaiImg" alt="ASSAI"></div>
+      <div class="corrValue" id="corrVal">G01A</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const out = document.getElementById('out');
+const statusEl = document.getElementById('status');
+const qtdEl = document.getElementById('qtd');
+const localEl = document.getElementById('local');
+const corredorEl = document.getElementById('corredor');
+const autoCorrEl = document.getElementById('autoCorr');
+const modoEl = document.getElementById('modo');
+const ordemEl = document.getElementById('ordem');
+const localBox = document.getElementById('localBox');
+const btnGerar = document.getElementById('btnGerar');
+const btnZip = document.getElementById('btnZip');
+const btnPDF = document.getElementById('btnPDF');
+
+let dados = [];
+let imagensGeradas = [];
+
+modoEl.addEventListener('change', () => {
+  localBox.style.display = (modoEl.value === 'um') ? 'block' : 'none';
+});
+
+// cria 20 linhas no template
+(function buildRows(){
+  const tb = document.getElementById('tbody');
+  for(let i=0;i<20;i++){
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.className='code';
+    const td2 = document.createElement('td');
+    tr.appendChild(td1); tr.appendChild(td2);
+    tb.appendChild(tr);
+  }
+})();
+
+// ler excel
+document.getElementById('xlsx').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  status('Lendo planilha...');
+  const data = await file.arrayBuffer();
+  const wb = XLSX.read(data);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const json = XLSX.utils.sheet_to_json(ws, {defval:""});
+  dados = json.map(r => ({
+    Local: (r.Local || r.LOCAL || r.local || r['Local '] || "").toString().trim(),
+    Codigo: (r.Código || r.CODIGO || r.Cod || r.Codigo || r.codigo || r['Código'] || "").toString().trim(),
+    Nome: (r.Nome || r.PRODUTO || r.Produto || r.nome || r['Nome '] || "").toString().trim(),
+  })).filter(r => r.Local && r.Codigo && r.Nome);
+  status(`Planilha carregada: ${dados.length} linhas válidas.`);
+});
+
+// carregar logo assaí
+document.getElementById('assai').addEventListener('change', () => {
+  const imgEl = document.getElementById('assaiImg');
+  const f = document.getElementById('assai').files[0];
+  if(!f){ imgEl.removeAttribute('src'); return; }
+  const reader = new FileReader();
+  reader.onload = () => imgEl.src = reader.result;
+  reader.readAsDataURL(f);
+});
+
+function status(msg){ statusEl.textContent = msg; }
+
+function ordenarLista(lista){
+  const crit = ordemEl.value;
+  if(crit==='arquivo') return lista;
+  let arr = [...lista];
+  if(crit==='Codigo') arr.sort((a,b)=> String(a.Codigo).localeCompare(String(b.Codigo), 'pt-BR', {numeric:true}));
+  if(crit==='Nome') arr.sort((a,b)=> String(a.Nome).localeCompare(String(b.Nome), 'pt-BR'));
+  return arr;
+}
+
+function simplificar(local){
+  if(!autoCorrEl.checked) return local;
+  const m = String(local).match(/^([A-Za-z]+)0*?(\d+)[A-Za-z]?$/);
+  if(m){ return m[1] + (parseInt(m[2],10).toString()); }
+  return local;
+}
+
+async function gerar(){
+  if(dados.length===0){ status('Envie a planilha primeiro.'); return; }
+  out.innerHTML = ""; imagensGeradas = []; btnZip.disabled = true; btnPDF.disabled = true;
+
+  const qtd = Math.min(Math.max(parseInt(qtdEl.value||20),1),20);
+
+  let grupos;
+  if(modoEl.value==='todos'){
+    const locais = [...new Set(dados.map(d=>d.Local))];
+    grupos = locais.map(L=>({Local:L, lista: ordenarLista(dados.filter(d=>d.Local===L))}));
+  } else {
+    const L = (localEl.value||'').trim();
+    if(!L){ status('Informe o Local.'); return; }
+    grupos = [{Local:L, lista: ordenarLista(dados.filter(d=>d.Local===L))}];
+  }
+
+  for(const g of grupos){
+    const lista = g.lista.slice(0,qtd);
+    const corrFonte = (modoEl.value==='todos') ? g.Local : (corredorEl.value.trim() || g.Local);
+    const corr = simplificar(corrFonte);
+    await preencherEcapturar(g.Local, corr, lista);
+  }
+  status(`Gerado ${imagensGeradas.length} arquivo(s).`);
+  if(imagensGeradas.length>0){ btnZip.disabled = false; btnPDF.disabled = false; }
+}
+
+async function preencherEcapturar(local, corredorTexto, linhas){
+  document.getElementById('corrVal').textContent = corredorTexto;
+  const rows = document.querySelectorAll('#tbody tr');
+  for(let i=0;i<rows.length;i++){
+    const r = rows[i], obj = linhas[i];
+    r.children[0].textContent = obj ? String(obj.Codigo) : String(i+1);
+    r.children[1].textContent = obj ? String(obj.Nome) : "";
+  }
+  const node = document.getElementById('poster');
+  const canvas = await html2canvas(node, {backgroundColor:'#ffffff', scale:2, useCORS:true});
+  const dataUrl = canvas.toDataURL('image/png');
+  imagensGeradas.push({nome:`Etiqueta_${local}.png`, dataUrl});
+
+  const div = document.createElement('div'); div.className='thumb';
+  const img = document.createElement('img'); img.src = dataUrl; img.alt = local;
+  const a = document.createElement('a'); a.textContent='Baixar'; a.href=dataUrl; a.download=`Etiqueta_${local}.png`; a.style='display:block;margin-top:6px;text-align:center';
+  div.appendChild(img); div.appendChild(a); out.appendChild(div);
+}
+
+btnGerar.addEventListener('click', gerar);
+
+btnZip.addEventListener('click', async ()=>{
+  const zip = new JSZip();
+  imagensGeradas.forEach(obj => {
+    const base64 = obj.dataUrl.split(',')[1];
+    zip.file(obj.nome, base64, {base64:true});
+  });
+  const blob = await zip.generateAsync({type:'blob'});
+  saveAs(blob, 'Etiquetas_Caixaria.zip');
+});
+
+btnPDF.addEventListener('click', async ()=>{
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:'portrait', unit:'pt', format:'a4'});
+  for(let i=0;i<imagensGeradas.length;i++){
+    const img = imagensGeradas[i].dataUrl;
+    const w = 595, h = 842;
+    doc.addImage(img, 'PNG', 10, 10, w-20, h-20, undefined, 'FAST');
+    if(i < imagensGeradas.length-1) doc.addPage();
+  }
+  doc.save('Etiquetas_Caixaria.pdf');
+});
+
+// Gerador de Etiquetas de Caixaria — v1 | Copyright (c) 2025 Urich | Licença: MIT
+const APP_META = { name: "Gerador de Etiquetas de Caixaria", version: "v1.0.0", author: "Urich", build: "01/09/2025" }; // NÃO MEXER.
+
+</script>
+</body>
+</html>
